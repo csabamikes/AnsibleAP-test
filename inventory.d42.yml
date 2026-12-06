@@ -3,7 +3,8 @@ ssl_check: false  # Ha self-signed cert van, állítsd false-ra
 debug: false
 clean_device_name: false  # Tisztítja az eszközneveket (opcionális)
 strict: false  # opcionális, ha hibás adat van, ne szakadjon meg
-fetch_custom_fields: true
+device_filter: ""
+#fetch_custom_fields: true
 
 compose:  # Ansible változókat állíthatsz be Device42 adatokból (opcionális)
   ansible_host: d42_name
