@@ -9,7 +9,7 @@ compose:  # Ansible változókat állíthatsz be Device42 adatokból (opcionáli
   ansible_host: d42_name
   inventory_hostname: d42_name
   ansible_fqdn: d42_name
-  ansible_host: d42_ip_address
+  #ansible_host: d42_ip_address
   
  # Létrehozunk egy új változót a két mező összefűzéséből
   app_benv_type_combined: >
