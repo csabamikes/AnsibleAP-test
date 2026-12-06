@@ -8,7 +8,7 @@
     controller_oauthtoken: "eV4qFX2fT5rbrPoDuO7kvZNKnS3Fzu"
       #    inv_info_id: 10
       # source_inv_name: "D42 Dynamic - mcs teszt"   # A forrás dynamic inventory neve
-    source_inv_name: "d42.py test dynamic inventory"
+    source_inv_name: "D42 Dynamic - mcs teszt"
 
     constructed_prefix: "Constr_"             #CID42_IFOINFRA_ Ezzel a prefixszel jönnek létre az újak
     target_org: "invigor"                        # Az Organization neve
