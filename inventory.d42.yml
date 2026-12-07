@@ -2,7 +2,7 @@ plugin: d42
 ssl_check: false  # Ha self-signed cert van, állítsd false-ra
 debug: false
 clean_device_name: false  # Tisztítja az eszközneveket (opcionális)
-strict: false  # opcionális, ha hibás adat van, ne szakadjon meg
+strict: true  # opcionális, ha hibás adat van, ne szakadjon meg
 device_filter: ""
 #fetch_custom_fields: true
 
