@@ -1,4 +1,5 @@
 from __future__ import (absolute_import, division, print_function)
+from ansible.errors import AnsibleParserError
 from ansible.plugins.inventory import BaseInventoryPlugin, Constructable, Cacheable, to_safe_group_name
 import requests
 
@@ -118,6 +119,10 @@ class InventoryModule(BaseInventoryPlugin, Constructable, Cacheable):
             if 'Devices' in json_response:
                 objects = json_response['Devices']
 
+            if not objects:
+                raise AnsibleParserError(
+                    "Device42 nem adott vissza egyetlen eszkozt sem, megszakitom a szinkront")
+
             for object_ in objects:
                 if clean_device_name:
                     host_name = self.inventory.add_host(to_safe_group_name(object_['name']))
@@ -137,8 +142,10 @@ class InventoryModule(BaseInventoryPlugin, Constructable, Cacheable):
 
                 self._add_host_to_composed_groups(self.get_option('groups'), dict(), host_name, strict)
                 self._add_host_to_keyed_groups(self.get_option('keyed_groups'), dict(), host_name, strict)
+        except AnsibleParserError:
+            raise
         except Exception as e:
-            print(e)
+            raise AnsibleParserError("Device42 inventory hiba: %s" % e)
 
     def get_doql_json(self, query):
         base_url = self.get_option('url')
@@ -146,35 +153,38 @@ class InventoryModule(BaseInventoryPlugin, Constructable, Cacheable):
         password = self.get_option('password')
         ssl_check = self.get_option('ssl_check')
         debug = self.get_option('debug')
-        
-        device_filter = self.get_option('device_filter')
-        query = query + device_filter
+
+        device_filter = self.get_option('device_filter') or ''
+        query = query + ' ' + device_filter
 
         data = {'output_type': 'json', 'query': query}
 
         try:
-            # while there should be no timeout, ansible seems to get stuck sending requests without timeouts
+            # timeout kell, mert enelkul az ansible beragadhat
             response = requests.post(base_url + "/services/data/v1.0/query/", data=data,
-                                    auth=(username, password), verify=ssl_check, timeout=30)
+                                     auth=(username, password), verify=ssl_check, timeout=30)
+        except requests.exceptions.RequestException as e:
+            raise AnsibleParserError("Device42 kapcsolati hiba: %s" % e)
 
-            status_code = response.status_code
+        status_code = response.status_code
+        if debug:
+            print('Response Status: ' + str(status_code))
 
-            if status_code == 401:
-                print('an error was encountered on query API call to Device42')
-                print('Response Status: ' + str(status_code))
-                unformatted_d42_inventory = {}
-            else:
-                # csv response to json object
-                if debug:
-                    print('Response Status: ' + str(status_code))
-                unformatted_d42_inventory = response.json()
+        if status_code in (401, 403):
+            raise AnsibleParserError(
+                "Device42 hitelesitesi hiba (HTTP %s): hibas vagy lejart credential" % status_code)
+        if status_code != 200:
+            raise AnsibleParserError("Device42 DOQL hiba (HTTP %s)" % status_code)
 
-        except Exception as e:
-            if debug:
-                print(e)
-            return {}
+        try:
+            result = response.json()
+        except ValueError:
+            raise AnsibleParserError("Device42 nem JSON valaszt adott")
 
-        return unformatted_d42_inventory
+        if not isinstance(result, list):
+            raise AnsibleParserError("Device42 varatlan valaszformatum")
+
+        return result
 
     def bool_to_yes_no(self, val):
         if isinstance(val, bool) and val:
